@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3-9반 대시보드</title>
+<style>
+  :root {
+    --blue: #4A90D9;
+    --blue-light: #EBF4FF;
+    --blue-mid: #B8D8F8;
+    --red: #E05555;
+    --red-light: #FFF0F0;
+    --yellow: #F5A623;
+    --yellow-light: #FFF8ED;
+    --green: #4CAF50;
+    --green-light: #F0FAF0;
+    --gray: #6B7280;
+    --gray-light: #F7F8FA;
+    --border: #E8ECF0;
+    --text: #1A1F2E;
+    --text-sub: #6B7280;
+    --white: #FFFFFF;
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; background: #F0F4F8; color: var(--text); min-height: 100vh; }
+
+  .nav { background: var(--white); border-bottom: 1px solid var(--border); padding: 0 20px; display: flex; align-items: center; justify-content: space-between; height: 56px; position: sticky; top: 0; z-index: 100; }
+  .nav-title { font-size: 17px; font-weight: 600; }
+  .nav-date { font-size: 12px; color: var(--text-sub); }
+  .nav-right { display: flex; align-items: center; gap: 8px; }
+  .admin-badge { background: var(--blue); color: white; font-size: 11px; padding: 3px 8px; border-radius: 20px; font-weight: 600; display: none; }
+  .lock-btn { background: none; border: none; cursor: pointer; font-size: 20px; padding: 4px; }
+  .back-btn { background: none; border: none; cursor: pointer; font-size: 22px; padding: 4px 8px 4px 0; color: var(--text); display: none; }
+
+  .page { display: none; padding: 20px; max-width: 480px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  .home-header { margin-bottom: 24px; }
+  .home-header h1 { font-size: 22px; font-weight: 700; }
+  .home-header p { font-size: 14px; color: var(--text-sub); margin-top: 4px; }
+  .home-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .home-card { background: var(--white); border-radius: var(--radius); padding: 20px 18px; cursor: pointer; border: 1.5px solid var(--border); transition: transform 0.15s, box-shadow 0.15s; }
+  .home-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
+  .home-card:active { transform: scale(0.97); }
+  .home-card.wide { grid-column: 1 / -1; }
+  .card-icon { font-size: 30px; margin-bottom: 8px; }
+  .card-label { font-size: 15px; font-weight: 600; }
+  .card-sub { font-size: 12px; color: var(--text-sub); margin-top: 3px; }
+  .card-badge { display: inline-block; background: var(--red); color: white; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 20px; margin-top: 6px; }
+
+  .page-header { margin-bottom: 20px; }
+  .page-header h2 { font-size: 20px; font-weight: 700; }
+  .page-header p { font-size: 13px; color: var(--text-sub); margin-top: 4px; }
+
+  .section { background: var(--white); border-radius: var(--radius); border: 1px solid var(--border); margin-bottom: 16px; overflow: hidden; }
+  .section-label { padding: 14px 18px 10px; font-size: 12px; font-weight: 600; color: var(--text-sub); letter-spacing: 0.5px; border-bottom: 1px solid var(--border); }
+
+  /* 시간표 */
+  .tt-row { display: flex; align-items: flex-start; padding: 12px 18px; border-bottom: 1px solid var(--border); gap: 12px; }
+  .tt-row:last-child { border-bottom: none; }
+  .tt-num { font-size: 12px; color: var(--text-sub); min-width: 36px; padding-top: 3px; }
+  .tt-subject { font-size: 15px; font-weight: 500; flex: 1; padding-top: 1px; }
+  .tt-tags { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
+  .tt-tag { font-size: 11px; padding: 2px 8px; border-radius: 20px; font-weight: 500; white-space: nowrap; }
+  .tt-tag.hw { background: var(--blue-light); color: var(--blue); }
+  .tt-tag.perf { background: var(--red-light); color: var(--red); }
+
+  /* 급식 */
+  .meal-tabs { display: flex; border-bottom: 1px solid var(--border); }
+  .meal-tab { flex: 1; padding: 12px; text-align: center; font-size: 14px; font-weight: 500; cursor: pointer; color: var(--text-sub); border-bottom: 2px solid transparent; transition: all 0.15s; }
+  .meal-tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+  .meal-content { display: none; padding: 16px 18px; }
+  .meal-content.active { display: block; }
+  .meal-item { padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 15px; }
+  .meal-item:last-child { border-bottom: none; }
+
+  /* 과제 */
+  .hw-item { display: flex; align-items: flex-start; padding: 13px 18px; border-bottom: 1px solid var(--border); gap: 12px; }
+  .hw-item:last-child { border-bottom: none; }
+  .hw-check { width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--border); cursor: pointer; flex-shrink: 0; margin-top: 1px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .hw-check.done { background: var(--green); border-color: var(--green); color: white; font-size: 13px; font-weight: 700; }
+  .hw-info { flex: 1; }
+  .hw-subject { font-size: 12px; font-weight: 600; color: var(--blue); margin-bottom: 2px; }
+  .hw-text { font-size: 15px; }
+  .hw-text.done { text-decoration: line-through; color: var(--text-sub); }
+  .hw-due { font-size: 12px; color: var(--text-sub); margin-top: 3px; }
+  .hw-delete { background: none; border: none; cursor: pointer; font-size: 17px; color: var(--text-sub); padding: 4px; opacity: 0; pointer-events: none; }
+  .admin-mode .hw-delete { opacity: 1; pointer-events: auto; }
+  .add-btn { width: 100%; padding: 14px; background: none; border: none; border-top: 1px solid var(--border); cursor: pointer; color: var(--blue); font-size: 14px; font-weight: 500; display: none; font-family: inherit; }
+  .admin-mode .add-btn { display: block; }
+
+  /* 수행평가 */
+  .perf-item { padding: 14px 18px; border-bottom: 1px solid var(--border); }
+  .perf-item:last-child { border-bottom: none; }
+  .perf-top { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .dday { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
+  .dday.today { background: var(--red); color: white; }
+  .dday.urgent { background: var(--red-light); color: var(--red); }
+  .dday.soon { background: var(--yellow-light); color: var(--yellow); }
+  .dday.normal { background: var(--green-light); color: var(--green); }
+  .perf-title { font-size: 15px; font-weight: 500; }
+  .perf-date { font-size: 13px; color: var(--text-sub); }
+
+  /* 시험범위 */
+  .exam-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 16px; }
+  .exam-card { border-radius: var(--radius-sm); border: 1.5px solid var(--border); overflow: hidden; cursor: pointer; }
+  .exam-card img { width: 100%; aspect-ratio: 3/4; object-fit: cover; display: block; }
+  .exam-card-label { padding: 8px 10px; font-size: 13px; font-weight: 500; display: flex; justify-content: space-between; align-items: center; }
+  .del-btn { background: none; border: none; cursor: pointer; font-size: 15px; color: var(--red); display: none; }
+  .admin-mode .del-btn { display: block; }
+  .upload-btn { width: 100%; padding: 14px; background: none; border: none; border-top: 1px solid var(--border); cursor: pointer; color: var(--blue); font-size: 14px; font-weight: 500; display: none; font-family: inherit; }
+  .admin-mode .upload-btn { display: block; }
+
+  /* 공통 */
+  .empty { padding: 36px 20px; text-align: center; color: var(--text-sub); font-size: 14px; line-height: 1.8; }
+  .loading { padding: 36px 20px; text-align: center; color: var(--text-sub); font-size: 14px; }
+
+  /* 모달 */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: center; justify-content: center; padding: 20px; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--white); border-radius: var(--radius); width: 100%; max-width: 340px; overflow: hidden; }
+  .modal-header { padding: 18px 20px 14px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .modal-title { font-size: 16px; font-weight: 600; }
+  .modal-close { background: none; border: none; font-size: 22px; cursor: pointer; color: var(--text-sub); line-height: 1; }
+  .modal-body { padding: 18px 20px; }
+  .modal-body label { font-size: 13px; color: var(--text-sub); margin-bottom: 5px; display: block; }
+  .modal-body input, .modal-body select { width: 100%; padding: 11px 14px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 15px; font-family: inherit; margin-bottom: 12px; outline: none; }
+  .modal-body input:focus { border-color: var(--blue); }
+  .modal-footer { padding: 0 20px 18px; display: flex; gap: 8px; }
+  .btn-primary { flex: 1; padding: 12px; background: var(--blue); color: white; border: none; border-radius: var(--radius-sm); font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .btn-cancel { flex: 1; padding: 12px; background: var(--gray-light); color: var(--text); border: none; border-radius: var(--radius-sm); font-size: 15px; font-weight: 500; cursor: pointer; font-family: inherit; }
+
+  /* 비밀번호 키패드 */
+  .pw-modal { background: var(--white); border-radius: var(--radius); width: 100%; max-width: 280px; padding: 28px 24px; text-align: center; }
+  .pw-modal h3 { font-size: 17px; font-weight: 600; margin-bottom: 18px; }
+  .pw-dots { display: flex; justify-content: center; gap: 14px; margin-bottom: 8px; }
+  .pw-dot { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--border); transition: all 0.15s; }
+  .pw-dot.filled { background: var(--blue); border-color: var(--blue); }
+  .pw-error { color: var(--red); font-size: 13px; margin: 8px 0 14px; min-height: 18px; }
+  .pw-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .pw-key { padding: 14px; background: var(--gray-light); border: none; border-radius: var(--radius-sm); font-size: 18px; font-weight: 500; cursor: pointer; font-family: inherit; transition: background 0.1s; }
+  .pw-key:active { background: var(--blue-mid); }
+  .pw-key.sub { font-size: 13px; color: var(--text-sub); }
+
+  /* 이미지 뷰어 */
+  .img-viewer { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 300; align-items: center; justify-content: center; }
+  .img-viewer.open { display: flex; }
+  .img-viewer img { max-width: 95vw; max-height: 90vh; border-radius: 8px; }
+  .img-viewer-close { position: fixed; top: 18px; right: 18px; background: rgba(255,255,255,0.15); border: none; color: white; font-size: 22px; cursor: pointer; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<div class="nav">
+  <div style="display:flex;align-items:center;">
+    <button class="back-btn" id="backBtn" onclick="goHome()">←</button>
+    <div>
+      <div class="nav-title" id="navTitle">3-9반 대시보드</div>
+      <div class="nav-date" id="navDate"></div>
+    </div>
+  </div>
+  <div class="nav-right">
+    <span class="admin-badge" id="adminBadge">관리자</span>
+    <button class="lock-btn" id="lockBtn" onclick="onLockClick()">🔒</button>
+  </div>
+</div>
+
+<!-- HOME -->
+<div class="page active" id="page-home">
+  <div class="home-header" style="padding-top:8px;">
+    <h1>안녕하세요 👋</h1>
+    <p id="homeDate"></p>
+  </div>
+  <div class="home-grid">
+    <div class="home-card" onclick="goPage('timetable')">
+      <div class="card-icon">📚</div>
+      <div class="card-label">시간표</div>
+      <div class="card-sub">오늘 수업 + 할 일</div>
+    </div>
+    <div class="home-card" onclick="goPage('meal')">
+      <div class="card-icon">🍱</div>
+      <div class="card-label">급식</div>
+      <div class="card-sub">오늘 점심·석식</div>
+    </div>
+    <div class="home-card" onclick="goPage('homework')">
+      <div class="card-icon">📝</div>
+      <div class="card-label">과제</div>
+      <div class="card-sub" id="hwSub">로딩 중...</div>
+    </div>
+    <div class="home-card" onclick="goPage('performance')">
+      <div class="card-icon">📋</div>
+      <div class="card-label">수행평가</div>
+      <div class="card-sub" id="perfSub">로딩 중...</div>
+      <span class="card-badge" id="urgentBadge" style="display:none"></span>
+    </div>
+    <div class="home-card wide" onclick="goPage('examrange')">
+      <div class="card-icon">📸</div>
+      <div class="card-label">시험범위</div>
+      <div class="card-sub">과목별 사진 보관</div>
+    </div>
+  </div>
+</div>
+
+<!-- 시간표 -->
+<div class="page" id="page-timetable">
+  <div class="page-header">
+    <h2>📚 오늘 시간표</h2>
+    <p id="ttDate"></p>
+  </div>
+  <div class="section" id="ttSection"><div class="loading">불러오는 중...</div></div>
+</div>
+
+<!-- 급식 -->
+<div class="page" id="page-meal">
+  <div class="page-header">
+    <h2>🍱 오늘 급식</h2>
+    <p id="mealDate"></p>
+  </div>
+  <div class="section">
+    <div class="meal-tabs">
+      <div class="meal-tab active" onclick="switchMealTab(this,'lunch')">점심</div>
+      <div class="meal-tab" onclick="switchMealTab(this,'dinner')">석식</div>
+    </div>
+    <div class="meal-content active" id="meal-lunch"><div class="loading">불러오는 중...</div></div>
+    <div class="meal-content" id="meal-dinner"><div class="loading">불러오는 중...</div></div>
+  </div>
+</div>
+
+<!-- 과제 -->
+<div class="page" id="page-homework">
+  <div class="page-header">
+    <h2>📝 과제</h2>
+    <p>체크는 누구나 · 추가·삭제는 관리자만</p>
+  </div>
+  <div class="section" id="hwSection"><div class="loading">불러오는 중...</div></div>
+</div>
+
+<!-- 수행평가 -->
+<div class="page" id="page-performance">
+  <div class="page-header">
+    <h2>📋 수행평가</h2>
+    <p>D-day 가까운 순 · 구글 캘린더 연동</p>
+  </div>
+  <div class="section" id="perfSection"><div class="loading">불러오는 중...</div></div>
+</div>
+
+<!-- 시험범위 -->
+<div class="page" id="page-examrange">
+  <div class="page-header">
+    <h2>📸 시험범위</h2>
+    <p>과목별 사진 보관</p>
+  </div>
+  <div class="section" id="examSection"><div class="loading">불러오는 중...</div></div>
+</div>
+
+<!-- 비밀번호 모달 -->
+<div class="modal-overlay" id="pwModal">
+  <div class="pw-modal">
+    <h3>🔐 관리자 로그인</h3>
+    <div class="pw-dots">
+      <div class="pw-dot" id="dot0"></div>
+      <div class="pw-dot" id="dot1"></div>
+      <div class="pw-dot" id="dot2"></div>
+      <div class="pw-dot" id="dot3"></div>
+    </div>
+    <div class="pw-error" id="pwError"></div>
+    <div class="pw-keypad">
+      <button class="pw-key" onclick="pwInput('1')">1</button>
+      <button class="pw-key" onclick="pwInput('2')">2</button>
+      <button class="pw-key" onclick="pwInput('3')">3</button>
+      <button class="pw-key" onclick="pwInput('4')">4</button>
+      <button class="pw-key" onclick="pwInput('5')">5</button>
+      <button class="pw-key" onclick="pwInput('6')">6</button>
+      <button class="pw-key" onclick="pwInput('7')">7</button>
+      <button class="pw-key" onclick="pwInput('8')">8</button>
+      <button class="pw-key" onclick="pwInput('9')">9</button>
+      <button class="pw-key sub" onclick="pwClose()">취소</button>
+      <button class="pw-key" onclick="pwInput('0')">0</button>
+      <button class="pw-key sub" onclick="pwDel()">⌫</button>
+    </div>
+  </div>
+</div>
+
+<!-- 과제 추가 모달 -->
+<div class="modal-overlay" id="addHwModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">과제 추가</span>
+      <button class="modal-close" onclick="closeModal('addHwModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <label>과목</label>
+      <input id="hwSubjectInput" placeholder="예: 영어" />
+      <label>내용</label>
+      <input id="hwTextInput" placeholder="예: 지문 2개 분석해오기" />
+      <label>마감일</label>
+      <input id="hwDueInput" type="date" />
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('addHwModal')">취소</button>
+      <button class="btn-primary" onclick="addHomework()">추가</button>
+    </div>
+  </div>
+</div>
+
+<!-- 시험범위 업로드 모달 -->
+<div class="modal-overlay" id="uploadExamModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">시험범위 사진 추가</span>
+      <button class="modal-close" onclick="closeModal('uploadExamModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <label>과목명</label>
+      <input id="examSubjectInput" placeholder="예: 수학" />
+      <label>사진 선택</label>
+      <input type="file" id="examFileInput" accept="image/*" />
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('uploadExamModal')">취소</button>
+      <button class="btn-primary" onclick="uploadExam()">추가</button>
+    </div>
+  </div>
+</div>
+
+<!-- 이미지 뷰어 -->
+<div class="img-viewer" id="imgViewer" onclick="closeImgViewer()">
+  <button class="img-viewer-close">×</button>
+  <img id="imgViewerImg" src="" />
+</div>
+
+<script>
+const PW = '1204';
+let isAdmin = false;
+let pwBuffer = '';
+let homeworks = [];
+let examPhotos = [];
+let currentPage = 'home';
+let perfCache = [];
+
+// ── 날짜 ──
+function getToday() {
+  const d = new Date();
+  return { y: d.getFullYear(), m: d.getMonth()+1, d: d.getDate(), day: d.getDay() };
+}
+function pad(n) { return String(n).padStart(2,'0'); }
+function formatDate(t) {
+  const days = ['일','월','화','수','목','금','토'];
+  return `${t.y}년 ${t.m}월 ${t.d}일 (${days[t.day]})`;
+}
+function calcDday(dateStr) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const target = new Date(dateStr + 'T00:00:00'); target.setHours(0,0,0,0);
+  return Math.round((target - today) / 86400000);
+}
+
+// ── 초기화 ──
+window.onload = () => {
+  const t = getToday();
+  const ds = formatDate(t);
+  document.getElementById('navDate').textContent = ds;
+  document.getElementById('homeDate').textContent = ds;
+  document.getElementById('ttDate').textContent = ds;
+  document.getElementById('mealDate').textContent = ds;
+  loadLocalData();
+  updateHomeCards();
+  loadPerformanceSilent();
+};
+
+// ── 로컬 저장 ──
+function saveLocal() {
+  localStorage.setItem('hw39', JSON.stringify(homeworks));
+  localStorage.setItem('exam39', JSON.stringify(examPhotos));
+}
+function loadLocalData() {
+  homeworks = JSON.parse(localStorage.getItem('hw39') || '[]');
+  examPhotos = JSON.parse(localStorage.getItem('exam39') || '[]');
+}
+
+// ── 페이지 전환 ──
+function goPage(name) {
+  document.getElementById('page-' + currentPage).classList.remove('active');
+  document.getElementById('page-' + name).classList.add('active');
+  currentPage = name;
+  document.getElementById('backBtn').style.display = name === 'home' ? 'none' : 'block';
+  const titles = { home:'3-9반 대시보드', timetable:'시간표', meal:'급식', homework:'과제', performance:'수행평가', examrange:'시험범위' };
+  document.getElementById('navTitle').textContent = titles[name];
+  if (name === 'timetable') loadTimetable();
+  if (name === 'meal') loadMeal();
+  if (name === 'homework') renderHomework();
+  if (name === 'performance') renderPerformance();
+  if (name === 'examrange') renderExam();
+  window.scrollTo(0, 0);
+}
+function goHome() { goPage('home'); }
+
+// ── 관리자 ──
+function onLockClick() {
+  if (isAdmin) {
+    isAdmin = false;
+    document.body.classList.remove('admin-mode');
+    document.getElementById('adminBadge').style.display = 'none';
+    document.getElementById('lockBtn').textContent = '🔒';
+  } else {
+    openPwModal();
+  }
+}
+function openPwModal() {
+  pwBuffer = '';
+  updateDots();
+  document.getElementById('pwError').textContent = '';
+  document.getElementById('pwModal').classList.add('open');
+}
+function pwClose() { document.getElementById('pwModal').classList.remove('open'); }
+function pwInput(n) {
+  if (pwBuffer.length >= 4) return;
+  pwBuffer += n;
+  updateDots();
+  if (pwBuffer.length === 4) {
+    setTimeout(() => {
+      if (pwBuffer === PW) {
+        isAdmin = true;
+        document.body.classList.add('admin-mode');
+        document.getElementById('adminBadge').style.display = 'inline-block';
+        document.getElementById('lockBtn').textContent = '🔓';
+        pwClose();
+        if (currentPage === 'homework') renderHomework();
+        if (currentPage === 'examrange') renderExam();
+      } else {
+        document.getElementById('pwError').textContent = '비밀번호가 틀렸어요';
+        pwBuffer = '';
+        updateDots();
+      }
+    }, 200);
+  }
+}
+function pwDel() { pwBuffer = pwBuffer.slice(0, -1); updateDots(); }
+function updateDots() {
+  for (let i = 0; i < 4; i++)
+    document.getElementById('dot' + i).classList.toggle('filled', i < pwBuffer.length);
+}
+
+// ── 모달 ──
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+
+// ── 시간표 ──
+async function loadTimetable() {
+  const sec = document.getElementById('ttSection');
+  sec.innerHTML = '<div class="loading">시간표 불러오는 중...</div>';
+  const t = getToday();
+  const dateStr = `${t.y}${pad(t.m)}${pad(t.d)}`;
+  try {
+    const res = await fetch(`/api/timetable?date=${dateStr}`);
+    const data = await res.json();
+    const rows = data?.hisTimetable?.[1]?.row;
+    if (rows && rows.length > 0) {
+      const periods = rows.sort((a,b) => Number(a.PERIO) - Number(b.PERIO));
+      renderTimetableRows(sec, periods.map(r => ({ num: r.PERIO, subject: r.ITRT_CNTNT })));
+    } else {
+      sec.innerHTML = '<div class="empty">오늘 시간표 정보가 없어요<br><small>주말이거나 방학일 수 있어요</small></div>';
+    }
+  } catch(e) {
+    sec.innerHTML = '<div class="empty">시간표를 불러오지 못했어요 😢</div>';
+  }
+}
+function renderTimetableRows(sec, periods) {
+  const t = getToday();
+  const todayStr = `${t.y}-${pad(t.m)}-${pad(t.d)}`;
+  const days = ['일','월','화','수','목','금','토'];
+  let html = '';
+  periods.forEach(p => {
+    const subj = p.subject.trim();
+    const hwList = homeworks.filter(h => !h.done && h.subject === subj && h.due === todayStr);
+    const perfList = perfCache.filter(ev => {
+      const d = calcDday(ev.date);
+      return d >= 0 && d <= 1 && ev.title.includes(subj.replace(/[ab0-9]/g,'').trim());
+    });
+    const hwTags = hwList.map(h => `<span class="tt-tag hw">📝 ${h.text}</span>`).join('');
+    const perfTags = perfList.map(ev => `<span class="tt-tag perf">🔴 ${ev.title}</span>`).join('');
+    html += `<div class="tt-row">
+      <div class="tt-num">${p.num}교시</div>
+      <div class="tt-subject">${subj}</div>
+      <div class="tt-tags">${hwTags}${perfTags}</div>
+    </div>`;
+  });
+  sec.innerHTML = html;
+}
+
+// ── 급식 ──
+async function loadMeal() {
+  const t = getToday();
+  const dateStr = `${t.y}${pad(t.m)}${pad(t.d)}`;
+  try {
+    const res = await fetch(`/api/meal?date=${dateStr}`);
+    const data = await res.json();
+    const rows = data?.mealServiceDietInfo?.[1]?.row || [];
+    let lunch = null, dinner = null;
+    rows.forEach(r => {
+      if (r.MMEAL_SC_NM === '중식') lunch = r.DDISH_NM;
+      if (r.MMEAL_SC_NM === '석식') dinner = r.DDISH_NM;
+    });
+    renderMealContent('lunch', lunch);
+    renderMealContent('dinner', dinner);
+  } catch(e) {
+    document.getElementById('meal-lunch').innerHTML = '<div class="empty">불러오기 실패 😢</div>';
+    document.getElementById('meal-dinner').innerHTML = '<div class="empty">불러오기 실패 😢</div>';
+  }
+}
+function renderMealContent(type, raw) {
+  const el = document.getElementById('meal-' + type);
+  if (!raw) { el.innerHTML = '<div class="empty">급식 정보가 없어요</div>'; return; }
+  const items = raw.split('<br/>').map(s => s.replace(/\([^)]*\)/g,'').trim()).filter(Boolean);
+  el.innerHTML = items.map(i => `<div class="meal-item">${i}</div>`).join('');
+}
+function switchMealTab(el, type) {
+  document.querySelectorAll('.meal-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.meal-content').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('meal-' + type).classList.add('active');
+}
+
+// ── 과제 ──
+function renderHomework() {
+  const sec = document.getElementById('hwSection');
+  if (homeworks.length === 0) {
+    sec.innerHTML = `<div class="empty">과제가 없어요 🎉</div>
+      <button class="add-btn" onclick="openModal('addHwModal')">+ 과제 추가</button>`;
+    return;
+  }
+  let html = homeworks.map((hw, i) => `
+    <div class="hw-item">
+      <div class="hw-check ${hw.done ? 'done' : ''}" onclick="toggleHw(${i})">${hw.done ? '✓' : ''}</div>
+      <div class="hw-info">
+        <div class="hw-subject">${hw.subject}</div>
+        <div class="hw-text ${hw.done ? 'done' : ''}">${hw.text}</div>
+        ${hw.due ? `<div class="hw-due">마감 ${hw.due}</div>` : ''}
+      </div>
+      <button class="hw-delete" onclick="deleteHw(${i})">🗑</button>
+    </div>`).join('');
+  html += `<button class="add-btn" onclick="openModal('addHwModal')">+ 과제 추가</button>`;
+  sec.innerHTML = html;
+  updateHomeCards();
+}
+function toggleHw(i) { homeworks[i].done = !homeworks[i].done; saveLocal(); renderHomework(); }
+function deleteHw(i) {
+  if (confirm('이 과제를 삭제할까요?')) { homeworks.splice(i, 1); saveLocal(); renderHomework(); }
+}
+function addHomework() {
+  const subj = document.getElementById('hwSubjectInput').value.trim();
+  const text = document.getElementById('hwTextInput').value.trim();
+  const due = document.getElementById('hwDueInput').value;
+  if (!subj || !text) { alert('과목과 내용을 입력해주세요'); return; }
+  homeworks.push({ subject: subj, text, due, done: false });
+  saveLocal();
+  closeModal('addHwModal');
+  renderHomework();
+  document.getElementById('hwSubjectInput').value = '';
+  document.getElementById('hwTextInput').value = '';
+  document.getElementById('hwDueInput').value = '';
+}
+
+// ── 수행평가 ──
+async function loadPerformanceSilent() {
+  const t = getToday();
+  const timeMin = new Date(t.y, t.m-1, t.d).toISOString();
+  const timeMax = new Date(t.y, t.m+2, 0).toISOString();
+  try {
+    const res = await fetch(`/api/calendar?timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}`);
+    const data = await res.json();
+    if (data.items) {
+      perfCache = data.items.map(ev => ({
+        title: ev.summary || '(제목 없음)',
+        date: ev.start.date || ev.start.dateTime?.split('T')[0],
+        dday: calcDday(ev.start.date || ev.start.dateTime?.split('T')[0])
+      })).sort((a,b) => a.dday - b.dday);
+    }
+    updateHomeCards();
+    if (currentPage === 'performance') renderPerformance();
+    if (currentPage === 'timetable') loadTimetable();
+  } catch(e) {}
+}
+function renderPerformance() {
+  const sec = document.getElementById('perfSection');
+  if (perfCache.length === 0) {
+    loadPerformanceSilent();
+    sec.innerHTML = '<div class="loading">캘린더 불러오는 중...</div>';
+    return;
+  }
+  const days = ['일','월','화','수','목','금','토'];
+  let html = perfCache.map(ev => {
+    let cls = 'normal', label = `D-${ev.dday}`;
+    if (ev.dday === 0) { cls = 'today'; label = 'D-DAY'; }
+    else if (ev.dday <= 2) { cls = 'urgent'; }
+    else if (ev.dday <= 5) { cls = 'soon'; }
+    const dateObj = new Date(ev.date + 'T00:00:00');
+    const dateLabel = `${ev.date.slice(5).replace('-','/')} (${days[dateObj.getDay()]})`;
+    return `<div class="perf-item">
+      <div class="perf-top">
+        <span class="dday ${cls}">${label}</span>
+        <span class="perf-title">${ev.title}</span>
+      </div>
+      <div class="perf-date">${dateLabel}</div>
+    </div>`;
+  }).join('');
+  sec.innerHTML = html || '<div class="empty">수행평가 일정이 없어요 🎉</div>';
+}
+
+// ── 시험범위 ──
+function renderExam() {
+  const sec = document.getElementById('examSection');
+  if (examPhotos.length === 0) {
+    sec.innerHTML = `<div class="empty">등록된 시험범위 사진이 없어요<br><small>관리자가 추가할 수 있어요</small></div>
+      <button class="upload-btn" onclick="openModal('uploadExamModal')">+ 사진 추가</button>`;
+    return;
+  }
+  let html = '<div class="exam-grid">';
+  examPhotos.forEach((p, i) => {
+    html += `<div class="exam-card">
+      <img src="${p.data}" onclick="openImgViewer('${p.data}')" />
+      <div class="exam-card-label">
+        <span>${p.subject}</span>
+        <button class="del-btn" onclick="deleteExam(${i})">🗑</button>
+      </div>
+    </div>`;
+  });
+  html += '</div>';
+  html += `<button class="upload-btn" onclick="openModal('uploadExamModal')">+ 사진 추가</button>`;
+  sec.innerHTML = html;
+}
+function uploadExam() {
+  const subj = document.getElementById('examSubjectInput').value.trim();
+  const file = document.getElementById('examFileInput').files[0];
+  if (!subj || !file) { alert('과목명과 사진을 선택해주세요'); return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    examPhotos.push({ subject: subj, data: e.target.result });
+    saveLocal();
+    closeModal('uploadExamModal');
+    renderExam();
+    document.getElementById('examSubjectInput').value = '';
+    document.getElementById('examFileInput').value = '';
+  };
+  reader.readAsDataURL(file);
+}
+function deleteExam(i) {
+  if (confirm('삭제할까요?')) { examPhotos.splice(i,1); saveLocal(); renderExam(); }
+}
+function openImgViewer(src) {
+  document.getElementById('imgViewerImg').src = src;
+  document.getElementById('imgViewer').classList.add('open');
+}
+function closeImgViewer() { document.getElementById('imgViewer').classList.remove('open'); }
+
+// ── 홈 카드 업데이트 ──
+function updateHomeCards() {
+  const remaining = homeworks.filter(h => !h.done).length;
+  document.getElementById('hwSub').textContent = remaining > 0 ? `미완료 ${remaining}개` : '과제 없음 🎉';
+  const urgent = perfCache.filter(ev => ev.dday >= 0 && ev.dday <= 3).length;
+  document.getElementById('perfSub').textContent = `총 ${perfCache.length}개`;
+  if (urgent > 0) {
+    document.getElementById('urgentBadge').style.display = 'inline-block';
+    document.getElementById('urgentBadge').textContent = `⚠️ D-3 이내 ${urgent}개`;
+  } else {
+    document.getElementById('urgentBadge').style.display = 'none';
+  }
+}
+</script>
+</body>
+</html>
